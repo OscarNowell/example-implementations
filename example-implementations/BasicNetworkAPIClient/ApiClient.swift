@@ -53,11 +53,11 @@ class ApiClient {
     private let networkClient: NetworkClient
     
     private let invalidateCacheAfter: Double = 60
-    let baseUrl: String = "https://api.github.com/"
-    let acceptableStatusCodeRange: ClosedRange = 200...299
+    private let baseUrl: String = "https://api.github.com/"
+    private let acceptableStatusCodeRange: ClosedRange = 200...299
     
     // TODO: refactor this to be a dictionary to allow quick lookup and easy scalability
-    var cachedUsers: [CachedUser] = []
+    private var cachedUsers: [CachedUser] = []
     
     init(networkClient: NetworkClient) {
         self.networkClient = networkClient
