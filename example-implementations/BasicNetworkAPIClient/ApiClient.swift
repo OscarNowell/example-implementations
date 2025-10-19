@@ -20,6 +20,10 @@ protocol NetworkClient {
     func fetch(from url: URL) async throws -> NetworkClientResponse
 }
 
+protocol DateProvider {
+    func now() -> Date
+}
+
 // response object for passing back result from URLSession
 struct NetworkClientResponse {
     let data: Data
@@ -34,23 +38,28 @@ struct User: Equatable, Codable {
     
 }
 
+struct AppDateProvider: DateProvider {
+    func now() -> Date { Date() }
+}
+
 struct CachedUser {
     let user: User
     
     var cachedTime: Date?
     
-    func isCacheValid(invalidateAfter: Double) -> Bool {
+    func isCacheValid(invalidateAfter: Double, currentDate: Date) -> Bool {
         guard let validCachedTime = cachedTime else {
             return false
         }
         
-        return validCachedTime > (Date() - invalidateAfter)
+        return validCachedTime > (currentDate - invalidateAfter)
     }
 }
 
 class ApiClient {
     
     private let networkClient: NetworkClient
+    private let dateProvider: DateProvider
     
     private let invalidateCacheAfter: Double = 60
     private let baseUrl: String = "https://api.github.com/"
@@ -59,8 +68,9 @@ class ApiClient {
     // TODO: refactor this to be a dictionary to allow quick lookup and easy scalability
     private var cachedUsers: [CachedUser] = []
     
-    init(networkClient: NetworkClient) {
+    init(networkClient: NetworkClient, dateProvider: DateProvider = AppDateProvider()) {
         self.networkClient = networkClient
+        self.dateProvider = dateProvider
     }
     
     func forceRefresh() {
@@ -78,7 +88,7 @@ class ApiClient {
         // if we have a cached user matching the passed in id
         if let cachedUser = cachedUsers.first(where: { $0.user.id == userId }) {
             // if the cached users cachedTime is valid then return the cached user
-            if cachedUser.isCacheValid(invalidateAfter: invalidateCacheAfter) {
+            if cachedUser.isCacheValid(invalidateAfter: invalidateCacheAfter, currentDate: dateProvider.now()) {
                 return cachedUser.user
             } else {
                 // otherwise remove the cached user becacuse it's become invalid
